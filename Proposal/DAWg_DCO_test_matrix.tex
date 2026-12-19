@@ -1,0 +1,176 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2cm,top=1.9cm,bottom=1.9cm]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{ragged2e}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{HTML}{1B3A5B}
+\definecolor{navylight}{HTML}{E8EDF3}
+\definecolor{rulegrey}{HTML}{B9C4D0}
+
+\titleformat{\section}{\large\bfseries\color{navy}}{\thesection}{0.7em}{}[\vspace{-0.7em}\color{rulegrey}\rule{\textwidth}{0.4pt}]
+\titlespacing*{\section}{0pt}{1.5em}{0.8em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\renewcommand{\arraystretch}{1.15}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegrey}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\footnotesize\color{navy}DAWg DCO --- Verification Test Matrix}
+\fancyhead[R]{\footnotesize\color{navy}Revision A}
+\fancyfoot[C]{\footnotesize\thepage}
+
+\newcommand{\hdr}[1]{\textbf{\color{navy}#1}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\color{navy}DAWg DCO --- Verification Test Matrix}\\[0.4em]
+{\large Digitally controlled clock generator with output divider}\\[0.25em]
+{\small Chipalooza \#4 $\cdot$ Sky130 $\cdot$ open-loop configuration $\cdot$ 19 December 2026}
+\end{center}
+
+\vspace{0.1em}
+{\color{navy}\rule{\textwidth}{0.8pt}}
+
+This matrix turns every row of the proposal's target specification into a numbered requirement (R1--R19) and gives each one at least one test (S1--S8 before tapeout, M0--M11 on silicon). It is the test-plan outline the Chipalooza \#4 rules ask for, written so that each check carries a method, an instrument and a pass condition.\footnote{Rules for Chipalooza \#4: \url{https://opencircuitdesign.com/chipalooza/rules-4.html}} The optional reference-locked mode is carried as a single conditional requirement rather than as a second matrix.
+
+\subsection*{\color{navy}Conventions used throughout}
+\begin{itemize}[leftmargin=1.2em,itemsep=0.3em,topsep=0.2em]
+\item \textbf{Divided output only.} Every bench measurement is taken at CLK\_OUT with DIV set so the scope sees at most 25\,MHz, half the 50\,MHz bandwidth of the available EDUX1002G (1\,GSa/s, 100\,kpts, $\leq$7\,ns rise time).\footnote{Keysight, \emph{InfiniiVision 1000 X-Series} data sheet: \url{https://www.keysight.com/vn/en/assets/7018-05520/data-sheets/5992-1965.pdf}} Oscillator frequency is recovered as $f_{\mathrm{osc}} = N f_{\mathrm{out}}$ for DIV $=$ /$N$, so no signal above 25\,MHz is measured directly.
+\item \textbf{Jitter.} RMS cycle-to-cycle jitter with the timing error low-pass filtered at 20\,MHz, the bandwidth in the target specification, applied identically in S3 and M3. At a divided output $\sigma_{\mathrm{osc}} = \sigma_{\mathrm{div}}/\sqrt{N}$ for uncorrelated jitter, so the 400\,ps limit is applied to the converted value and the /2 and /4 results must agree. The filter is applied in post-processing, not as the scope's 20\,MHz input limit, which would slow the edges being timed.
+\item \textbf{Current.} The only current requirement carried here is core current on the 1.8\,V rail. The output driver runs from the 3.3\,V pad rail and is outside this matrix.
+\item \textbf{Temperature.} The equipment list has no chamber, so bench tests cover roughly 0 to 85\,$^\circ$C using a hot plate or cold spray with a thermocouple. The full $-40$ to 110\,$^\circ$C box is closed in simulation.
+\end{itemize}
+
+\section{Requirements}
+Each row is one number from the target specification, restated as a checkable condition. Limits are the proposal's, unchanged.
+
+\begin{longtable}{@{}p{1.0cm}>{\RaggedRight\arraybackslash}p{10.9cm}>{\RaggedRight\arraybackslash}p{3.8cm}@{}}
+\toprule
+\rowcolor{navylight}\hdr{ID} & \hdr{Requirement and condition} & \hdr{Limit} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+R1 & Supply voltage. Core operates from the harness 1.8\,V slot supply, nominal 1.80\,V. & 1.60--1.95\,V \\
+R2 & Oscillator frequency range covered by the 10-bit tuning word at nominal conditions. & 25--200\,MHz \\
+R3 & CLK\_OUT frequency range over the divider settings DIV $=$ /1, /2, /4, /8. & 3.1--200\,MHz \\
+R4 & Coarse tuning step, per TUNE\_COARSE increment. & typ 11.7, max 12\,MHz \\
+R5 & Fine tuning step, per TUNE\_FINE increment at 50\,MHz. & typ 185, max 200\,kHz (0.4\%) \\
+R6 & Tuning characteristic is monotonic and gap-free over all 1023 adjacent code pairs, including every coarse boundary (fine 63$\rightarrow$0 with coarse $+1$); no backward step, DNL $>-1$\,LSB. & monotonic \\
+R7 & RMS cycle-to-cycle jitter at CLK\_OUT, 50\,MHz, 10\,pF load, at least 10\,000 cycles, timing error low-pass filtered at 20\,MHz. & typ 300, max 400\,ps \\
+R8 & Frequency error after one-point calibration at 25\,$^\circ$C, 1.80\,V. & $\pm$3\% \\
+R9 & Frequency drift over $-40$ to 110\,$^\circ$C after calibration. & $\pm$10\% \\
+R10 & Supply pushing: sensitivity of output frequency to the 1.60--1.95\,V supply. & max 5\%/V (1.75\% total) \\
+R11 & Duty cycle at CLK\_OUT for divided outputs (DIV $\neq$ /1). & 45--55\% \\
+R12 & Core supply current on the 1.8\,V rail at 1.80\,V, 50\,MHz, output not loaded. & typ 150, max 300\,$\mu$A \\
+R13 & Start-up: EN asserted to a settled clock, with no partial first pulse. & typ 100\,ns, max 1\,$\mu$s \\
+R14 & Stop and restart on EN: no truncated output pulse at either boundary. & no truncated pulse \\
+R15 & Settling after a tuning-code change while running: time to within 1\% of the final frequency. & typ 1, max 5\,$\mu$s \\
+R16 & No runt pulse at CLK\_OUT during a tuning-code change. & no runt pulse \\
+R17 & Debug nodes: ANA\_OSC carries a buffered, divided copy of the oscillator, ANA\_BIAS the bias/control node. & both functional, levels reported \\
+R18 & Absolute limits: no damage or latch-up at 1.98\,V core, 3.3\,V on pad-facing pins, junction temperature 125\,$^\circ$C. & no damage \\
+R19 & Optional reference-locked mode: output locks to an external reference on REF\_IN (all-digital PLL). & conditional, limits not fixed \\
+\end{longtable}
+
+\section{Pre-silicon verification}
+Simulation closes what the bench cannot reach: the full temperature box, the process corners and the absolute limits.
+
+\begin{longtable}{@{}p{0.9cm}p{1.55cm}>{\RaggedRight\arraybackslash}p{8.1cm}>{\RaggedRight\arraybackslash}p{4.5cm}@{}}
+\toprule
+\rowcolor{navylight}\hdr{ID} & \hdr{Req.} & \hdr{Method and conditions} & \hdr{Pass condition} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+S1 & R1, R2, R4, R5, R11, R12 & Transistor-level DC and transient analysis at five process corners (tt, ss, ff, sf, fs) $\times$ three supplies (1.60, 1.80, 1.95\,V) $\times$ three temperatures ($-40$, 25, 110\,$^\circ$C). Codes sampled at both ends of the coarse and fine words and at band centre. & R2 range held at every corner, and R4, R5, R11 within limits; R12 within limit at 1.80\,V, 50\,MHz. A corner that fails is a design fix, not a spec change. \\
+S2 & R4, R5, R6 & All 1024 codes at tt, 1.80\,V, 25\,$^\circ$C. Frequency against code, adjacent step sizes and DNL referred to the fine LSB; every coarse boundary evaluated with fine $=$ 0 and 63. & Steps within R4 and R5, strictly positive with no gap (R6), DNL $>-1$\,LSB. \\
+S3 & R7 & Periodic steady state with phase-noise analysis (pss/pnoise) at 50\,MHz, integrated to cycle-to-cycle rms with the same 20\,MHz low-pass used in M3, cross-checked against a Hajimiri--Lee impulse-sensitivity estimate. Repeated at DIV $=$ /2 and /4 for the $\sqrt{N}$ check. & R7 $\leq$ 400\,ps at the oscillator; /2 and /4 results agree within 25\%. \\
+S4 & R13, R14, R15, R16 & Transient with EN toggled at $t=0$ (1\,ns edge) at three codes, then a code change applied mid-band. Output pulse widths compared with the nominal period; bias node monitored through the transition. & R13 $\leq$ 1\,$\mu$s with no partial first pulse; R14 no truncated pulse; R15 within 1\% in $\leq$ 5\,$\mu$s; R16 no runt pulse. \\
+S5 & R6 & 200-run Monte Carlo with device mismatch and global process variation, applied to the worst-case coarse boundaries identified in S2. & R6: no monotonicity violation and no gap in any run. \\
+S6 & R8, R9, R10 & Frequency against code at three temperatures and three supplies across tt, ss, ff. A one-point calibration at 25\,$^\circ$C, 1.80\,V is applied, then accuracy, drift and pushing computed from the calibrated part. & R8, R9 and R10 within limits, including the 110\,$^\circ$C hot limit. \\
+S7 & R2, R7, R12, R15 & Parasitic extraction of the full block, then S1 repeated in reduced form (tt, ss, ff; three supplies; 25\,$^\circ$C), plus S3 and S4. & Same limits hold after extraction; schematic-to-layout delta reported. \\
+S8 & R18 & Over-stress at 1.98\,V and 3.3\,V on pad-facing pins; DRC and LVS clean run; pad toggle rate and the 10\,pF load assumption checked against the padframe documentation. & R18: no damage or latch-up; DRC and LVS clean. \\
+\end{longtable}
+
+\section{Post-silicon measurement}
+Every measurement uses the digital generator for the code word, the EDUX1002G on CLK\_OUT, the DC supply for the rails and the DMM for current and DC nodes. The traceability matrix shows which requirement each test closes.
+
+\begin{longtable}{@{}p{0.8cm}p{1.3cm}>{\RaggedRight\arraybackslash}p{3.6cm}>{\RaggedRight\arraybackslash}p{5.3cm}>{\RaggedRight\arraybackslash}p{3.7cm}@{}}
+\toprule
+\rowcolor{navylight}\hdr{ID} & \hdr{Req.} & \hdr{Setup} & \hdr{Procedure} & \hdr{Pass condition} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+M0 & R1, R2 & 1.80\,V core, 3.3\,V pad, EN $=$ 1, mid tuning code, DIV $=$ /8, scope on CLK\_OUT. & Confirm a clock in the expected band, check it follows EN and one coarse bit, check for latch-up at power-up. & Clock present and gated by EN (R1); frequency in the expected band (R2). \\
+M1 & R2, R4, R5, R6 & 1.80\,V, DIV $=$ /8, all 1024 codes, scripted over the scope and generator USB interfaces; $f_{\mathrm{osc}} = 8 f_{\mathrm{out}}$. & Step sizes and monotonicity over the whole word, with every coarse boundary checked. About 25 minutes of sweep. & R2 25--200\,MHz covered; R4, R5 within limits; R6 no backward step or gap. \\
+M2 & R3, R11 & 50\,MHz code, DIV $=$ /2, /4, /8 (25, 12.5, 6.25\,MHz); DIV $=$ /1 checked at a 25\,MHz code (25\,MHz out). & Frequency for each ratio, and duty cycle over at least 1000 cycles. & R3 ratios correct for every output at or below 25\,MHz, higher outputs by S1; R11 duty 45--55\%. \\
+M3 & R7 & 50\,MHz code, DIV $=$ /2 (25\,MHz) and /4 (12.5\,MHz), 10\,pF load, probe on CLK\_OUT. & At least 10\,000 cycles: four concatenated 100\,$\mu$s captures at /2 and eight at /4 (100\,kpts at 1\,GSa/s). Edge times extracted, cycle-to-cycle rms computed, 20\,MHz low-pass applied in post-processing, then $\sigma_{\mathrm{osc}} = \sigma_{\mathrm{div}}/\sqrt{N}$. & R7 converted value $\leq$ 400\,ps; /2 and /4 agree within 25\%, which also shows the figure is device-dominated rather than scope-noise-dominated. \\
+M4 & R1, R10 & DIV $=$ /8, 50\,MHz code, supply swept 1.60 to 1.95\,V in 50\,mV steps. & Frequency at each step, sensitivity from a straight-line fit. & R1 clock correct across the range; R10 $\leq$ 5\%/V and $\leq$ 1.75\% total. \\
+M5 & R12 & 1.80\,V, 50\,MHz code, DIV $=$ /2, DMM in series with the 1.8\,V rail on its $\mu$A range. & Rail current with EN $=$ 1 minus EN $=$ 0, five repeats, probe removed from CLK\_OUT. The 3.3\,V pad rail is not measured: the driver sits on it and is outside this matrix. & R12 difference $\leq$ 300\,$\mu$A, typically 150\,$\mu$A. \\
+M6 & R8 & 1.80\,V, 25\,$^\circ$C, codes around 50\,MHz. & Measure the error at the code nearest 50\,MHz, select the code that minimises it (one-point calibration), re-measure. Record the uncalibrated error as well. & R8 error $\leq$ 3\% after calibration. \\
+M7 & R9 & Hot plate and cold spray with a thermocouple on the package; 1.80\,V; calibrated 50\,MHz code. & Frequency at 0, 25, 50 and 85\,$^\circ$C. The equipment list has no chamber, so the full temperature box is closed by S6. & Reported, with no bench pass or fail; R9 is closed by S6. \\
+M8 & R13, R14 & 50\,MHz code, DIV $=$ /2 (25\,MHz), single-shot trigger on EN, 1\,GSa/s. & Toggle EN at least 20 times at three codes; measure EN to the first full-amplitude edge and inspect every pulse at the start and stop boundaries. & R13 $\leq$ 1\,$\mu$s with no partial pulse, divider latency included; R14 no truncated pulse. \\
+M9 & R15, R16 & DIV $=$ /8, mid-band code, single-shot triggered on the harness latch update, at least 64 events. & Time from the latch update to within 1\% of the final frequency, averaged over the ensemble so the 1.5 to 2\% cycle jitter averages below the window; pulse widths checked across at least 100 code changes. & R15 $\leq$ 5\,$\mu$s; R16 no phase shorter than 0.8 of the nominal half period. \\
+M10 & R17 & ANA\_OSC to the scope, ANA\_BIAS to the DMM, through the shared analogue lines. & Confirm ANA\_OSC toggles at the expected divided frequency and record its bandwidth; record the ANA\_BIAS DC level against code and supply. & R17 both nodes functional; levels recorded, since no limit is fixed until simulation. \\
+M11 & R19 & Only if the locked mode is built: REF\_IN driven from the function generator. & Sweep the reference and check the output follows at $N \times f_{\mathrm{ref}}$; measure lock time and lock detect. & R19 conditional, with limits fixed when the mode is committed. \\
+\end{longtable}
+
+\section{Traceability matrix}
+A mark means the test contributes to closing that requirement. Every requirement carries at least one mark and every test closes at least one requirement; the last row gives the totals.
+
+{\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{3.0cm}*{19}{c}@{\hspace{5pt}}c@{}}
+\toprule
+\rowcolor{navylight}\hdr{Test} & \hdr{R1} & \hdr{R2} & \hdr{R3} & \hdr{R4} & \hdr{R5} & \hdr{R6} & \hdr{R7} & \hdr{R8} & \hdr{R9} & \hdr{R10} & \hdr{R11} & \hdr{R12} & \hdr{R13} & \hdr{R14} & \hdr{R15} & \hdr{R16} & \hdr{R17} & \hdr{R18} & \hdr{R19} & \hdr{n} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+S1 & X & X & & X & X & & & & & & X & X & & & & & & & & 6 \\
+S2 & & & & X & X & X & & & & & & & & & & & & & & 3 \\
+S3 & & & & & & & X & & & & & & & & & & & & & 1 \\
+S4 & & & & & & & & & & & & & X & X & X & X & & & & 4 \\
+S5 & & & & & & X & & & & & & & & & & & & & & 1 \\
+S6 & & & & & & & & X & X & X & & & & & & & & & & 3 \\
+S7 & & X & & & & & X & & & & & X & & & X & & & & & 4 \\
+S8 & & & & & & & & & & & & & & & & & & X & & 1 \\
+\midrule
+M0 & X & X & & & & & & & & & & & & & & & & & & 2 \\
+M1 & & X & & X & X & X & & & & & & & & & & & & & & 4 \\
+M2 & & & X & & & & & & & & X & & & & & & & & & 2 \\
+M3 & & & & & & & X & & & & & & & & & & & & & 1 \\
+M4 & X & & & & & & & & & X & & & & & & & & & & 2 \\
+M5 &  &  &  &  &  &  &  &  &  &  &  & X &  &  &  &  &  &  &  & 1 \\
+M6 & & & & & & & & X & & & & & & & & & & & & 1 \\
+M7 & & & & & & & & & X & & & & & & & & & & & 1 \\
+M8 & & & & & & & & & & & & & X & X & & & & & & 2 \\
+M9 &  &  &  &  &  &  &  &  &  &  &  &  &  &  & X & X &  &  &  & 2 \\
+M10 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  & X &  &  & 1 \\
+M11 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  & X & 1 \\
+\midrule
+\textit{Tests per req.} & 3 & 4 & 1 & 3 & 3 & 3 & 3 & 2 & 2 & 2 & 2 & 3 & 2 & 2 & 3 & 2 & 1 & 1 & 1 & \textbf{43} \\
+\end{longtable}
+}
+
+\vspace{0.2em}
+{\footnotesize
+S1--S8 are simulation and M0--M11 are bench measurements. Two coverage limits are recorded rather than hidden: M7 exercises R9 over the bench temperature range only, with the full $-40$ to 110\,$^\circ$C box closed by S6, and M11 runs only if the reference-locked mode is built, so R19 stays open until that decision is made. Every other requirement is closed by at least one measurement and one simulation result, or by measurement alone where the quantity is not something simulation can predict.
+}
+
+\end{document}
