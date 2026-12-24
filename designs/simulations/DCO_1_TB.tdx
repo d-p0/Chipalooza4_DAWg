@@ -1,0 +1,12 @@
+tEDAx v1
+begin netlist v1 DCO_1_TB
+#subcircuit DCO_1 x1
+#map VDD -> net1
+#map Y -> Y
+#map Vc -> net2
+#map GND -> 0
+#map D0 -> 0
+#map D1 -> 0
+#map D2 -> 0
+#map D3 -> 0
+end netlist
